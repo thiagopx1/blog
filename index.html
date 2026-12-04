@@ -62,8 +62,9 @@
       font-size: 1em;
       line-height: 1;
       transition: opacity .35s ease;
-      /* sombra suave para destacar do fundo sem mudar a cor */
-      text-shadow: 0 1px 2px rgba(0, 18, 60, .35), 0 0 .55em rgba(0, 22, 70, .55), 0 0 1.2em rgba(0, 22, 70, .3);
+      /* contorno branco fino por trás do preenchimento, para destacar do fundo */
+      -webkit-text-stroke: max(2px, .07em) #fff;
+      paint-order: stroke fill;
     }
     .menu .sub {
       position: absolute;
@@ -74,7 +75,6 @@
       font-size: max(11px, .668em);
       line-height: 1;
       color: #fff;
-      text-shadow: 0 1px 2px rgba(0, 18, 60, .3), 0 0 .8em rgba(0, 22, 70, .35);
       opacity: 0;
       transform: translate(-50%, -6px);
       filter: blur(3px);
@@ -85,10 +85,7 @@
     .menu.lista { left: 13.65%; }
     .menu.lista .word { color: var(--lista); }
     .menu.sumaseba { left: 86.35%; }
-    .menu.sumaseba .word {
-      color: var(--sumaseba);
-      text-shadow: 0 1px 1px rgba(0, 12, 45, .55), 0 0 .35em rgba(0, 14, 50, .6), 0 0 1em rgba(0, 18, 60, .45);
-    }
+    .menu.sumaseba .word { color: var(--sumaseba); }
     .menu:focus-visible { outline: none; }
 
     /* Toque: sem hover, os subtítulos aparecem depois da entrada */
