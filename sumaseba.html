@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>sumaseba · sumasu</title>
+  <meta name="description" content="Um sussurro aleatório: toque numa luz e leia algo sem saber o quê.">
+  <meta name="theme-color" content="#0a5fb0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,400;1,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400&text=%E6%BE%84%E3%81%BE%E3%81%99&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    .page-head { gap: calc(var(--u) * 5.2); }
+    #field { position: fixed; inset: 0; z-index: 1; overflow: hidden; }
+    .dot {
+      position: absolute;
+      left: 0; top: 0;
+      width: var(--hit); height: var(--hit);
+      margin: calc(var(--hit) / -2) 0 0 calc(var(--hit) / -2);
+      border-radius: 50%;
+      will-change: transform, opacity;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dot::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 50%;
+      width: var(--d); height: var(--d);
+      margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .5s cubic-bezier(.22,.61,.36,1), box-shadow .5s ease;
+    }
+    .dot:hover::after, .dot:focus-visible::after { transform: scale(1.35); box-shadow: 0 0 18px 4px rgba(255,255,255,.35); }
+    .dot:focus-visible { outline: none; }
+    .page-head { pointer-events: none; }
+    .page-head a { pointer-events: auto; }
+  </style>
+</head>
+<body>
+  <div class="bg"></div><div class="grain"></div>
+  <header class="page-head">
+    <a class="mark rise" href="/" title="voltar para o início" lang="ja">澄</a>
+    <h1 class="page-name rise" style="margin:0;animation-delay:.08s">sumaseba</h1>
+  </header>
+  <div id="field" aria-label="Luzes que levam a conteúdos aleatórios"></div>
+  <script type="module">
+    import { api } from '/assets/common.js';
+
+    const field = document.getElementById('field');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let posts = [];
+    let deck = [];
+    const dots = [];
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    function nextPost() {
+      if (!posts.length) return null;
+      if (!deck.length) deck = [...posts].sort(() => Math.random() - 0.5);
+      return deck.pop();
+    }
+
+    function size() {
+      return { W: innerWidth, H: innerHeight, s: Math.min(innerWidth / 1920, innerHeight / 1080) };
+    }
+
+    function targetCount() {
+      const { W, H } = size();
+      return Math.round(Math.max(7, Math.min(18, (W * H) / 125000)));
+    }
+
+    function spawn(initial = false) {
+      const { W, H, s } = size();
+      const post = nextPost();
+      const d = Math.round(rand(14, 40) * Math.max(0.75, Math.min(1.15, s * 1.25)));
+      const el = document.createElement('a');
+      el.className = 'dot';
+      el.style.setProperty('--d', d + 'px');
+      el.style.setProperty('--hit', Math.max(d + 18, 44) + 'px');
+      el.href = post ? `/p/${encodeURIComponent(post.slug)}` : '#';
+      el.setAttribute('aria-label', 'um conteúdo surpresa');
+      if (!post) { el.tabIndex = -1; el.addEventListener('click', (e) => e.preventDefault()); }
+      field.appendChild(el);
+      const speed = rand(16, 30) * Math.max(0.7, H / 1080); // px/s para cima
+      const dot = {
+        el,
+        x: rand(W * 0.05, W * 0.95),
+        y: H + d + rand(0, initial ? H * 0.15 : 30),
+        vx: 0,
+        vy: -speed,
+        tx: rand(-1, 1) * speed * 0.9,
+        ty: -speed,
+        base: speed,
+        nextTurn: 0,
+        phase: rand(0, Math.PI * 2),
+        tw: rand(0.6, 1.4),
+        t: 0,
+        hover: false,
+      };
+      el.addEventListener('pointerenter', () => (dot.hover = true));
+      el.addEventListener('pointerleave', () => (dot.hover = false));
+      dots.push(dot);
+    }
+
+    let last = performance.now();
+    let spawnTimer = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const { W, H } = size();
+      const target = targetCount();
+      // ritmo de nascimento: mantém ~target luzes visíveis
+      const avgLife = (H + 80) / (23 * Math.max(0.7, H / 1080));
+      spawnTimer -= dt;
+      if (spawnTimer <= 0 && dots.length < target + 3) {
+        spawn();
+        spawnTimer = (avgLife / target) * rand(0.6, 1.4);
+      }
+      for (let i = dots.length - 1; i >= 0; i--) {
+        const p = dots[i];
+        p.t += dt;
+        // vaga-lume: muda de rumo em intervalos irregulares (zigue-zague calmo)
+        if (p.t >= p.nextTurn) {
+          p.nextTurn = p.t + rand(1.2, 3.6);
+          const side = p.tx > 0 ? -1 : 1;
+          p.tx = side * rand(0.25, 1.1) * p.base * (reduce ? 0.3 : 1);
+          p.ty = -p.base * rand(0.45, 1.35);
+        }
+        const k = 1 - Math.exp(-dt * 0.9);
+        p.vx += (p.tx - p.vx) * k;
+        p.vy += (p.ty - p.vy) * k;
+        const slow = p.hover ? 0.12 : 1;
+        p.x += (p.vx + Math.sin(p.t * 1.7 * p.tw + p.phase) * 6) * dt * slow;
+        p.y += (p.vy + Math.cos(p.t * 1.3 * p.tw + p.phase) * 4) * dt * slow;
+        if (p.x < 20) p.tx = Math.abs(p.tx);
+        if (p.x > W - 20) p.tx = -Math.abs(p.tx);
+        // aparece no fundo, some devagar no topo
+        const fromBottom = (H + 40 - p.y) / (H * 0.12);
+        const toTop = (p.y - H * 0.05) / (H * 0.22);
+        let a = Math.max(0, Math.min(1, fromBottom, toTop));
+        a *= 0.9 + 0.1 * Math.sin(p.t * p.tw * 1.1 + p.phase); // brilho que respira
+        p.el.style.opacity = a.toFixed(3);
+        p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+        p.el.style.pointerEvents = a < 0.15 ? 'none' : '';
+        if (p.y < -60) {
+          p.el.remove();
+          dots.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    try { ({ posts } = await api('/api/posts')); } catch {}
+    // a página abre vazia; as primeiras luzes sobem do fundo aos poucos
+    for (let i = 0; i < 5; i++) setTimeout(() => spawn(true), 400 + i * rand(500, 900));
+    spawnTimer = 4;
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
