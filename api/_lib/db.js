@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { seedInitialPosts } from './seed.js';
 
 const connectionString =
   process.env.DATABASE_URL ||
@@ -74,7 +75,7 @@ CREATE INDEX IF NOT EXISTS login_attempts_ip_idx ON login_attempts (ip, at);
 export async function query(text, params) {
   const p = getPool();
   if (!schemaReady) {
-    schemaReady = p.query(SCHEMA).catch((err) => {
+    schemaReady = p.query(SCHEMA).then(() => seedInitialPosts(p)).catch((err) => {
       schemaReady = null;
       throw err;
     });
