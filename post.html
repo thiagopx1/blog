@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>sumasu</title>
+  <meta name="description" content="">
+  <meta name="theme-color" content="#06343a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,400;1,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400&text=%E6%BE%84%E3%81%BE%E3%81%99&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="dark">
+  <div class="bg"></div><div class="grain"></div>
+  <div class="reader">
+    <header class="page-head">
+      <a class="mark rise" href="/" title="voltar para o início" lang="ja">澄</a>
+    </header>
+    <article class="article" id="article" lang="pt-BR"></article>
+    <nav class="tags" id="tags" aria-label="hashtags"></nav>
+  </div>
+  <script type="module">
+    import { esc, api, renderBlocks } from '/assets/common.js';
+    const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+    const preview = new URLSearchParams(location.search).has('preview');
+    const article = document.getElementById('article');
+    const tags = document.getElementById('tags');
+    try {
+      const { post } = await api(`/api/posts?slug=${encodeURIComponent(slug)}${preview ? '&preview=1' : ''}`);
+      document.title = `${post.title || 'sumasu'} · sumasu`;
+      const desc = document.querySelector('meta[name=description]');
+      desc.content = post.excerpt || '';
+      article.innerHTML =
+        (post.title ? `<h1 class="title rise" style="animation-delay:.1s">${esc(post.title)}</h1>` : '') +
+        `<div class="rise" style="animation-delay:.25s">${renderBlocks(post.blocks)}</div>`;
+      tags.innerHTML = (post.tags || [])
+        .map((t, i) => `<a class="tag rise" style="animation-delay:${(0.45 + i * 0.07).toFixed(2)}s" href="/lista?tag=${encodeURIComponent(t.slug)}">#${esc(t.name)}</a>`)
+        .join('');
+      if (preview && post.status !== 'published') {
+        const b = document.createElement('div');
+        b.textContent = 'pré-visualização · rascunho';
+        b.style.cssText = 'position:fixed;top:14px;right:14px;background:#37c8ab;color:#fff;font:italic 700 13px Ubuntu,sans-serif;padding:6px 12px;border-radius:99px;z-index:9';
+        document.body.appendChild(b);
+      }
+    } catch (e) {
+      article.innerHTML = `<p class="state">${e.status === 404 ? 'este conteúdo não existe ou ainda não foi publicado.' : 'não foi possível carregar este conteúdo agora.'}<br><br><a href="/lista" style="text-decoration:underline">ver a lista</a></p>`;
+    }
+  </script>
+</body>
+</html>
