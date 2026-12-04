@@ -2,8 +2,8 @@
 :root {
   --u: min(1vw, 1.7778vh); /* 1/100 de uma tela 16:9 de referência (1920×1080) */
   --white: #ffffff;
-  --lista: #00d4aa;
-  --sumaseba: #3771c8;
+  --lista: #ffc48a;
+  --sumaseba: #f2f28c;
   --kana: #afdde9;
   --tag: #37c8ab;
   --font: 'Ubuntu', system-ui, -apple-system, 'Segoe UI', sans-serif;
