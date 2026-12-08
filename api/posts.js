@@ -148,7 +148,7 @@ export default async function handler(req, res) {
         tagFilter = `AND EXISTS (SELECT 1 FROM post_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND t.slug = $1)`;
       }
       const { rows } = await query(
-        `SELECT p.slug, p.title, p.published_at, ${TAGS_SQL}
+        `SELECT p.slug, p.title, p.cover_image, p.published_at, ${TAGS_SQL}
          FROM posts p WHERE ${LIVE} ${tagFilter}
          ORDER BY p.published_at DESC, p.id DESC`,
         params
