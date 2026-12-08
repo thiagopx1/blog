@@ -14,31 +14,51 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <style>
     .list {
-      width: min(76.6vw, 100% - 48px);
-      margin: calc(var(--u) * 2.6) auto calc(var(--u) * 6);
+      --gap-x: clamp(28px, 4vw, 76px);
+      width: min(1180px, 100% - 48px);
+      margin: calc(var(--u) * 4) auto calc(var(--u) * 8);
       padding: 0;
       list-style: none;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: 2.6vw;
-      row-gap: calc(var(--u) * 3.1);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: var(--gap-x);
+      row-gap: clamp(48px, calc(var(--u) * 5.5), 96px);
     }
-    .list a {
-      display: inline-block;
+    .list li { flex: 0 1 calc((100% - var(--gap-x) * 2) / 3); min-width: 0; }
+    .list a { display: block; text-align: center; }
+    .list .cover {
+      aspect-ratio: 16 / 10;
+      border-radius: 14px;
+      overflow: hidden;
+      background: url('/assets/bg-light.png') center / cover;
+      display: grid; place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 18px 40px -24px rgba(0, 20, 50, .55);
+      transition: transform .6s cubic-bezier(.22,.61,.36,1), box-shadow .6s ease;
+    }
+    .list .cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s cubic-bezier(.22,.61,.36,1); }
+    .list .cover .jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 300; font-size: clamp(34px, calc(var(--u) * 3.4), 56px); opacity: .8; }
+    .list .title {
+      display: block;
+      margin-top: clamp(16px, calc(var(--u) * 1.6), 26px);
       font-weight: 300;
-      font-size: max(19px, calc(var(--u) * 1.92));
-      line-height: 1.22;
+      font-size: max(19px, calc(var(--u) * 1.6));
+      line-height: 1.3;
       letter-spacing: .005em;
-      transition: color .3s ease, transform .3s ease;
+      transition: color .4s ease;
     }
-    .list a:hover { color: var(--kana); transform: translateX(4px); }
+    .list a:hover .cover, .list a:focus-visible .cover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 26px 48px -26px rgba(0, 20, 50, .65); }
+    .list a:hover .cover img { transform: scale(1.03); }
+    .list a:hover .title, .list a:focus-visible .title { color: var(--kana); }
+    .list a:focus-visible { outline: none; }
     .filter { display: flex; justify-content: center; margin-top: calc(var(--u) * 2); }
     .filter .tag { display: inline-flex; gap: .6em; align-items: center; }
     .filter .tag b { font-style: normal; opacity: .85; }
-    @media (max-width: 1100px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5vw; } }
-    @media (max-width: 700px) {
-      .list { grid-template-columns: 1fr; width: calc(100% - 48px); margin-top: 44px; row-gap: 22px; }
-      .list a { font-size: 21px; }
+    @media (max-width: 1000px) { .list li { flex-basis: calc((100% - var(--gap-x)) / 2); } }
+    @media (max-width: 640px) {
+      .list { width: calc(100% - 56px); margin-top: 48px; row-gap: 52px; }
+      .list li { flex-basis: 100%; }
+      .list .title { font-size: 20px; }
       .filter { margin-top: 26px; }
     }
   </style>
@@ -66,7 +86,9 @@
         list.outerHTML = '<p class="state rise">nenhum conteúdo por aqui ainda.</p>';
       } else {
         list.innerHTML = posts
-          .map((p, i) => `<li><a class="rise" style="animation-delay:${Math.min(0.15 + i * 0.045, 1.4).toFixed(2)}s" href="/p/${encodeURIComponent(p.slug)}">${esc(p.title || 'sem título')}</a></li>`)
+          .map((p, i) => `<li class="rise" style="animation-delay:${Math.min(0.15 + i * 0.07, 1.4).toFixed(2)}s"><a href="/p/${encodeURIComponent(p.slug)}">
+            <span class="cover">${p.cover_image ? `<img src="${esc(p.cover_image)}" alt="" loading="lazy">` : '<span class="jp" lang="ja" aria-hidden="true">澄</span>'}</span>
+            <span class="title">${esc(p.title || 'sem título')}</span></a></li>`)
           .join('');
       }
     } catch (e) {
